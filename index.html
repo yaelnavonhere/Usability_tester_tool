@@ -95,6 +95,16 @@ label.f{display:block;font-weight:600;margin:16px 0 6px}
 #dock .opts{display:flex;flex-wrap:wrap;gap:6px}
 #dock .opt{background:#fff;color:var(--ink);border:1px solid var(--line);min-height:36px;padding:6px 12px;font-weight:500;font-size:14px}#dock .opt:hover{border-color:#b8c4d6}
 #dock .opt[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#dock .opts:has(.rad){flex-direction:column;flex-wrap:nowrap;gap:6px}
+#dock .opt.rad{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;text-align:left;padding:8px 12px}
+#dock .opt.rad .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #b8c4d6;background:#fff;position:relative}
+#dock .opt.rad[aria-pressed=true]{background:#eef4ff;color:var(--ink);border-color:var(--blue)}
+#dock .opt.rad[aria-pressed=true] .dot{border-color:var(--blue)}
+#dock .opts .mhint{font-size:13px;color:#5b6475;margin:-2px 0 2px}
+#dock .opt.chk .dot{border-radius:4px}
+#dock .opt.rad.chk[aria-pressed=true] .dot{background:var(--blue)}
+#dock .opt.rad.chk[aria-pressed=true] .dot::after{content:"";position:absolute;inset:auto;left:4px;top:0px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;border-radius:0;background:none;transform:rotate(45deg)}
+#dock .opt.rad[aria-pressed=true] .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--blue)}
 #dock textarea{min-height:70px;font:15px/1.4 Figtree,sans-serif}
 #dock .seq{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}#dock .seq .opt{padding:6px 0}
 #dock .seqlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
@@ -333,7 +343,7 @@ const DEFAULT_THANKS = "Thank you for taking part! Your answers help us understa
 const IDENTITY_TASKS = `## Isaac's details
 You're a security analyst at an MSP, checking the users at risk on the Identities page.
 Take a look at Isaac Williams's details, and find out what affects his high risk score.
-? What affects Isaac's high risk score? | His open alerts | His risk flags | Both his open alerts and his risk flags | His privilege level | Not sure
+? What affects Isaac's high risk score? | Multi | His open alerts | His risk flags | His privilege level | Not sure
 ? How easy was this task? | SEQ
 
 ## What was already done?
@@ -376,6 +386,7 @@ function parseTasks(txt){
       const parts=l.slice(1).split('|').map(s=>s.trim());
       const q={q:parts[0],type:'open'};
       if (parts.length===2 && /^seq$/i.test(parts[1])) q.type='seq';
+      else if (parts.length>2 && /^multi$/i.test(parts[1])){ q.type='multi'; q.opts=parts.slice(2).filter(Boolean); }
       else if (parts.length>1){ q.type='choice'; q.opts=parts.slice(1).filter(Boolean); }
       cur.qs.push(q);
     } else cur.text += (cur.text?'\n':'')+l;
@@ -385,7 +396,7 @@ function parseTasks(txt){
 
 /* ---------- setup ---------- */
 function serializeTasks(ts){
-  return ts.map(t=>['## '+(t.title||'Untitled task'), t.text, ...t.qs.map(q=>'? '+q.q+(q.type==='seq'?' | SEQ':q.type==='choice'&&q.opts.length?' | '+q.opts.join(' | '):''))].filter(x=>x!=='').join('\n')).join('\n\n');
+  return ts.map(t=>['## '+(t.title||'Untitled task'), t.text, ...t.qs.map(q=>'? '+q.q+(q.type==='seq'?' | SEQ':q.type==='multi'&&q.opts.length?' | Multi | '+q.opts.join(' | '):q.type==='choice'&&q.opts.length?' | '+q.opts.join(' | '):''))].filter(x=>x!=='').join('\n')).join('\n\n');
 }
 function taskEditor(){
   let ts=[];
@@ -399,9 +410,9 @@ function taskEditor(){
       <div class="tk-b"><textarea class="tx" data-k="text" rows="1" placeholder="What should the participant do?" aria-label="Task ${i+1} text">${esc(t.text)}</textarea>
         <div class="qs">${t.qs.length?'<div class="lb">Follow-up questions</div>':''}${t.qs.map((q,j)=>`<div class="qr" data-j="${j}">
           <input data-q="q" value="${esc(q.q)}" placeholder="Question" aria-label="Question">
-          <select data-q="type" aria-label="Answer type"><option value="open"${q.type==='open'?' selected':''}>Open answer</option><option value="choice"${q.type==='choice'?' selected':''}>Multiple choice</option><option value="seq"${q.type==='seq'?' selected':''}>Ease scale 1–5</option></select>
+          <select data-q="type" aria-label="Answer type"><option value="open"${q.type==='open'?' selected':''}>Open answer</option><option value="choice"${q.type==='choice'?' selected':''}>One answer</option><option value="multi"${q.type==='multi'?' selected':''}>Several answers</option><option value="seq"${q.type==='seq'?' selected':''}>Ease scale 1–5</option></select>
           <button class="ib" data-a="qdel" aria-label="Remove question" title="Remove question">✕</button>
-          ${q.type==='choice'?`<input class="op" data-q="opts" value="${esc((q.opts||[]).join(', '))}" placeholder="Options, separated by commas (for example: Yes, No, Not sure)" aria-label="Options">`:''}</div>`).join('')}
+          ${q.type==='choice'||q.type==='multi'?`<input class="op" data-q="opts" value="${esc((q.opts||[]).join(', '))}" placeholder="Options, separated by commas (for example: Yes, No, Not sure)" aria-label="Options">`:''}</div>`).join('')}
           <button class="add" data-a="qadd" type="button">+ Add question</button></div></div></div>`).join('') + `<button class="add" data-a="tadd" type="button" style="width:100%">+ Add task</button>`;
     box.querySelectorAll('textarea.tx').forEach(grow);
   };
@@ -412,7 +423,7 @@ function taskEditor(){
     if (qr){ const q=t.qs[qr.dataset.j], k=e.target.dataset.q;
       if (k==='q') q.q=e.target.value;
       if (k==='opts') q.opts=e.target.value.split(',').map(x=>x.trim()).filter(Boolean);
-      if (k==='type'){ q.type=e.target.value; if(q.type==='choice'&&!q.opts?.length) q.opts=['Yes','No']; render(); } }
+      if (k==='type'){ q.type=e.target.value; if((q.type==='choice'||q.type==='multi')&&!q.opts?.length) q.opts=['Yes','No']; render(); } }
     sync();
   });
   box.addEventListener('click', e=>{
@@ -574,12 +585,15 @@ function finishTask(status){
   $('d-lbl').textContent = 'Task '+(idx+1)+' · A few questions';
   $('d-body').innerHTML = qs.map((q,i)=>{
     let ctl='';
-    if (q.type==='choice') ctl=`<div class="opts">${q.opts.map(o=>`<button class="opt" data-q="${i}" data-v="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
+    if (q.type==='choice') ctl=`<div class="opts" role="radiogroup">${q.opts.map(o=>`<button class="opt rad" role="radio" data-q="${i}" data-v="${esc(o)}" aria-pressed="false"><span class="dot"></span>${esc(o)}</button>`).join('')}</div>`;
+    else if (q.type==='multi') ctl=`<div class="opts"><span class="mhint">Select all that apply</span>${q.opts.map(o=>`<button class="opt rad chk" role="checkbox" data-q="${i}" data-v="${esc(o)}" aria-pressed="false"><span class="dot"></span>${esc(o)}</button>`).join('')}</div>`;
     else if (q.type==='seq') ctl=`<div class="seq">${[1,2,3,4,5].map(n=>`<button class="opt" data-q="${i}" data-v="${n}" aria-pressed="false">${n}</button>`).join('')}</div><div class="seqlbl"><span>Very hard</span><span>Very easy</span></div>`;
     else ctl=`<textarea data-q="${i}" placeholder="Type your answer"></textarea>`;
     return `<div class="q"><p>${esc(q.q)}</p>${ctl}</div>`;
   }).join('') + `<div class="acts"><button class="sec back" id="d-back">← Back to task</button><button class="pri" id="d-next">${idx+1<cfg.t.length?'Next task':'Finish'}</button></div>`;
   $('d-body').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (b.classList.contains('chk')){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true');
+      r.answers[qs[b.dataset.q].q]=[...$('d-body').querySelectorAll(`.chk[data-q="${b.dataset.q}"][aria-pressed=true]`)].map(x=>x.dataset.v).join(', '); return; }
     $('d-body').querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach(x=>x.setAttribute('aria-pressed','false'));
     b.setAttribute('aria-pressed','true'); r.answers[qs[b.dataset.q].q]=b.dataset.v;
   });
