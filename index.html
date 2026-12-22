@@ -332,13 +332,13 @@ const DEFAULT_THANKS = "Thank you for taking part! Your answers help us understa
 
 const IDENTITY_TASKS = `## Isaac's details
 You're a security analyst at an MSP, checking the users at risk on the Identities page.
-Take a look at Isaac Williams's details. What do you think affects his high risk score?
-? What do you think affects Isaac's high risk score?
+Take a look at Isaac Williams's details, and find out what affects his high risk score.
+? What affects Isaac's high risk score? | His open alerts | His risk flags | Both his open alerts and his risk flags | His privilege level | Not sure
 ? How easy was this task? | SEQ
 
 ## What was already done?
-For the Pass-the-Hash alert, has anyone or anything already acted on it? Did it work?
-? Has anyone or anything acted on the Pass-the-Hash alert? Did it work?
+For the Pass-the-Hash alert, find out whether anyone or anything already acted on it, and whether it worked.
+? Was any action taken on the Pass-the-Hash alert? | No action was taken | Yes, and all of it worked | Yes, but some of it failed | Not sure
 ? How easy was this task? | SEQ
 
 ## A handled alert
@@ -440,13 +440,13 @@ function taskEditor(){
 }
 function initSetup(){
   const ed=taskEditor();
-  let store={}; try{ store=JSON.parse(localStorage.getItem('ut-setup3')||'{}'); }catch(e){}
+  let store={}; try{ store=JSON.parse(localStorage.getItem('ut-setup4')||'{}'); }catch(e){}
   const fill = k => { const v=store[k]||PRESETS[k]; $('s-name').value=v.name; $('s-url').value=v.url; ed.load(v.tasks); $('s-thanks').value=v.thanks; $('s-mic').checked=v.mic??true; $('s-mail').value=v.mail||store.mail||DEFAULT_MAIL; $('s-form').value=v.form??store.form??''; };
   $('s-form').oninput = () => { $('s-form').classList.remove('bad'); $('s-form-err').classList.add('hidden'); };
   $('s-mail').oninput = () => { $('s-mail').classList.remove('bad'); $('s-mail-err').classList.add('hidden'); };
   const pre=$('s-preset'); pre.value = store.last && PRESETS[store.last] ? store.last : 'identity'; fill(pre.value);
   pre.onchange = () => { fill(pre.value); $('s-out').classList.add('hidden'); $('s-msg').textContent=''; };
-  $('s-reset').onclick = () => { delete store[pre.value]; try{ localStorage.setItem('ut-setup3',JSON.stringify(store)); }catch(e){} fill(pre.value); };
+  $('s-reset').onclick = () => { delete store[pre.value]; try{ localStorage.setItem('ut-setup4',JSON.stringify(store)); }catch(e){} fill(pre.value); };
   $('s-make').onclick = () => {
     const tasks=parseTasks($('s-tasks').value);
     if (!$('s-url').value.trim() || !tasks.length){ $('s-msg').textContent='Add a prototype URL and at least one task.'; return; }
@@ -454,7 +454,7 @@ function initSetup(){
     const form=$('s-form').value.trim();
     if (form && !/^https:\/\/\S+$/.test(form)){ $('s-msg').textContent=''; $('s-form').classList.add('bad'); $('s-form-err').classList.remove('hidden'); $('s-form').scrollIntoView({block:'center',behavior:'smooth'}); $('s-form').focus({preventScroll:true}); return; }
     const raw={name:$('s-name').value.trim(),url:$('s-url').value.trim(),tasks:$('s-tasks').value,thanks:$('s-thanks').value,mic:$('s-mic').checked,mail:$('s-mail').value.trim(),form};
-    store[pre.value]=raw; store.last=pre.value; store.mail=raw.mail; store.form=raw.form; try{ localStorage.setItem('ut-setup3',JSON.stringify(store)); }catch(e){}
+    store[pre.value]=raw; store.last=pre.value; store.mail=raw.mail; store.form=raw.form; try{ localStorage.setItem('ut-setup4',JSON.stringify(store)); }catch(e){}
     const cfg={n:raw.name,u:raw.url,t:tasks,th:raw.thanks,m:raw.mic,e:raw.mail,f:raw.form||undefined,id:Date.now().toString(36)};
     const link=location.origin+location.pathname+'?t='+b64e(cfg);
     $('s-link').value=link; $('s-open').href=link; $('s-out').classList.remove('hidden');
