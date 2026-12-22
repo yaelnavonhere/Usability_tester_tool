@@ -139,6 +139,9 @@ td video{width:240px;border-radius:6px;background:#000;display:block;margin-bott
     <label class="f" for="s-mail">Send recordings to (email)</label>
     <input id="s-mail" type="email" placeholder="you@company.com"><p id="s-mail-err" class="ferr hidden">Enter the email address that should receive the recordings.</p>
     <p class="small muted" style="margin-top:6px">At the end, the participant downloads one file and sends it to this address by email or in a Teams chat.</p>
+    <label class="f" for="s-form">Upload form link (optional)</label>
+    <input id="s-form" type="url" placeholder="https://forms.office.com/…"><p id="s-form-err" class="ferr hidden">Enter a full link that starts with https://</p>
+    <p class="small muted" style="margin-top:6px">A Microsoft Forms link with a file upload question. When you add it, uploading becomes the main way to send the recording, and email stays as a backup. Works for participants who sign in with a Cynet account.</p>
     <div class="row" style="margin-top:20px"><button class="pri" id="s-make">Create test and copy link</button><span id="s-msg" class="small muted"></span></div>
     <div id="s-out" class="hidden">
       <div class="linkbox"><input id="s-link" type="text" readonly><button class="sec" id="s-copy">Copy</button><a class="btn pri" id="s-open" target="_blank" rel="noopener">Open</a></div>
@@ -257,7 +260,13 @@ td video{width:240px;border-radius:6px;background:#000;display:block;margin-bott
         <p class="muted small">The recording is saved only in this browser. Please send it before you close this page.</p>
         <ol class="steps">
           <li id="e-step1"><div><b>Download the recording.</b> One file with everything from this session.<div class="row" style="margin-top:10px"><button class="pri" id="e-dl">Download recording</button><span id="e-dl-ok" class="small ok hidden">Downloaded</span></div></div></li>
-          <li><div><b>Send it to <span id="e-to"></span></b> by email or in a Teams chat.<div class="e-file"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12h1M10 15h1M10 18h1"/></svg><span>Attach only this file from your Downloads folder:<br><b id="e-fname"></b></span></div><div class="row" style="margin-top:10px"><a class="btn sec" id="e-mail">Open a new email</a><a class="btn sec" id="e-teams" target="_blank" rel="noopener">Open a Teams chat</a><button class="ghost" id="e-copy" type="button">Copy address</button></div><p id="e-big" class="small muted hidden" style="margin-top:8px"></p></div></li>
+          <li><div>
+            <div id="e-up" class="hidden"><b>Upload it in the form.</b> The form opens in a new tab. Sign in with your Cynet account if asked.
+              <div class="row" style="margin-top:10px"><a class="btn pri" id="e-form" target="_blank" rel="noopener">Open the upload form</a></div></div>
+            <div id="e-mailhd"><b>Send it to <span id="e-to"></span></b> by email or in a Teams chat.</div>
+            <div class="e-file"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12h1M10 15h1M10 18h1"/></svg><span><span class="e-file-lbl">Attach only this file from your Downloads folder:</span><br><b id="e-fname"></b></span></div>
+            <p id="e-alt-hd" class="small muted hidden" style="margin-top:14px">Can’t upload? Send the file to <b id="e-to2"></b> instead.</p>
+            <div class="row" id="e-alt" style="margin-top:10px"><a class="btn sec" id="e-mail">Open a new email</a><a class="btn sec" id="e-teams" target="_blank" rel="noopener">Open a Teams chat</a><button class="ghost" id="e-copy" type="button">Copy address</button></div><p id="e-big" class="small muted hidden" style="margin-top:8px"></p></div></li>
         </ol>
       </div>
     </div>
@@ -345,8 +354,10 @@ Your team suspects that only Pass-the-Hash and Lateral Movement belong to the sa
 The Impossible Travel was an approved business trip, and the Inbox Forwarding Rule was set up by IT. Clear both in one action, so the score and impact reflect only the real attack.
 ? How easy was this task? | SEQ
 
-## Reduce exposure
-The attack on Isaac's account has been handled, but his account is still exposed: the attacker may still know his password. Reduce that exposure.
+## The attacker's session
+The attacker may still have an active session as Isaac. Take action to end it.
+? Did you understand which alerts and risk flags this remediation affected? | Yes | Partly | No
+? What happened to Isaac's risk score? | Went down | Didn't change | Not sure
 ? How easy was this task? | SEQ`;
 
 const PRESETS = {
@@ -430,7 +441,8 @@ function taskEditor(){
 function initSetup(){
   const ed=taskEditor();
   let store={}; try{ store=JSON.parse(localStorage.getItem('ut-setup3')||'{}'); }catch(e){}
-  const fill = k => { const v=store[k]||PRESETS[k]; $('s-name').value=v.name; $('s-url').value=v.url; ed.load(v.tasks); $('s-thanks').value=v.thanks; $('s-mic').checked=v.mic??true; $('s-mail').value=v.mail||store.mail||DEFAULT_MAIL; };
+  const fill = k => { const v=store[k]||PRESETS[k]; $('s-name').value=v.name; $('s-url').value=v.url; ed.load(v.tasks); $('s-thanks').value=v.thanks; $('s-mic').checked=v.mic??true; $('s-mail').value=v.mail||store.mail||DEFAULT_MAIL; $('s-form').value=v.form??store.form??''; };
+  $('s-form').oninput = () => { $('s-form').classList.remove('bad'); $('s-form-err').classList.add('hidden'); };
   $('s-mail').oninput = () => { $('s-mail').classList.remove('bad'); $('s-mail-err').classList.add('hidden'); };
   const pre=$('s-preset'); pre.value = store.last && PRESETS[store.last] ? store.last : 'identity'; fill(pre.value);
   pre.onchange = () => { fill(pre.value); $('s-out').classList.add('hidden'); $('s-msg').textContent=''; };
@@ -439,9 +451,11 @@ function initSetup(){
     const tasks=parseTasks($('s-tasks').value);
     if (!$('s-url').value.trim() || !tasks.length){ $('s-msg').textContent='Add a prototype URL and at least one task.'; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('s-mail').value.trim())){ $('s-msg').textContent=''; $('s-mail').classList.add('bad'); $('s-mail-err').classList.remove('hidden'); $('s-mail').scrollIntoView({block:'center',behavior:'smooth'}); $('s-mail').focus({preventScroll:true}); return; }
-    const raw={name:$('s-name').value.trim(),url:$('s-url').value.trim(),tasks:$('s-tasks').value,thanks:$('s-thanks').value,mic:$('s-mic').checked,mail:$('s-mail').value.trim()};
-    store[pre.value]=raw; store.last=pre.value; store.mail=raw.mail; try{ localStorage.setItem('ut-setup3',JSON.stringify(store)); }catch(e){}
-    const cfg={n:raw.name,u:raw.url,t:tasks,th:raw.thanks,m:raw.mic,e:raw.mail,id:Date.now().toString(36)};
+    const form=$('s-form').value.trim();
+    if (form && !/^https:\/\/\S+$/.test(form)){ $('s-msg').textContent=''; $('s-form').classList.add('bad'); $('s-form-err').classList.remove('hidden'); $('s-form').scrollIntoView({block:'center',behavior:'smooth'}); $('s-form').focus({preventScroll:true}); return; }
+    const raw={name:$('s-name').value.trim(),url:$('s-url').value.trim(),tasks:$('s-tasks').value,thanks:$('s-thanks').value,mic:$('s-mic').checked,mail:$('s-mail').value.trim(),form};
+    store[pre.value]=raw; store.last=pre.value; store.mail=raw.mail; store.form=raw.form; try{ localStorage.setItem('ut-setup3',JSON.stringify(store)); }catch(e){}
+    const cfg={n:raw.name,u:raw.url,t:tasks,th:raw.thanks,m:raw.mic,e:raw.mail,f:raw.form||undefined,id:Date.now().toString(36)};
     const link=location.origin+location.pathname+'?t='+b64e(cfg);
     $('s-link').value=link; $('s-open').href=link; $('s-out').classList.remove('hidden');
     $('s-copy').textContent='Copy';
@@ -641,13 +655,16 @@ function renderEnd(){
     $('e-dl').disabled=false; $('e-dl').textContent='Download again';
   };
   const to=cfg.e||'';
-  $('e-to').textContent = to || 'the researcher';
+  $('e-to').textContent = to || 'the researcher'; $('e-to2').textContent = to || 'the researcher';
+  const up=!!cfg.f;
+  $('e-up').classList.toggle('hidden', !up); $('e-mailhd').classList.toggle('hidden', up); $('e-alt-hd').classList.toggle('hidden', !up || !to);
+  if (up){ $('e-form').href=cfg.f; document.querySelector('.e-file-lbl').textContent='In the form, choose only this file from your Downloads folder:'; $('e-alt').querySelectorAll('.btn,button').forEach(b=>{ b.classList.remove('sec'); b.classList.add('ghost'); }); }
   $('e-mail').href = 'mailto:'+to+'?subject='+encodeURIComponent('Usability test recording: '+(cfg.n||'')+(cfg.p?' ('+cfg.p+')':''))+'&body='+encodeURIComponent('Hi,\n\nThe recording file is attached: '+fname+'\n\nThanks!');
   $('e-copy').classList.toggle('hidden', !to);
   $('e-teams').classList.toggle('hidden', !to);
   $('e-teams').href = 'https://teams.microsoft.com/l/chat/0/0?users='+encodeURIComponent(to)+'&message='+encodeURIComponent('Hi, here is my usability test recording ('+fname+').');
   $('e-copy').onclick = async () => { try{ await navigator.clipboard.writeText(to); $('e-copy').textContent='Copied'; }catch(e){} };
-  if (size > 20*1048576){ $('e-big').textContent='The file is large for email. If it bounces, use the Teams chat instead.'; $('e-big').classList.remove('hidden'); }
+  if (!up && size > 20*1048576){ $('e-big').textContent='The file is large for email. If it bounces, use the Teams chat instead.'; $('e-big').classList.remove('hidden'); }
   $('r-rows').innerHTML = results.map((r,i)=>`<tr>
     <td><b>${i+1}. ${esc(r.title)}</b></td>
     <td class="${r.status==='success'?'ok':'no'}">${r.status==='success'?'Done':'Not completed'}</td>
